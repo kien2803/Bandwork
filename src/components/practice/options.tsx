@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 
 /** Pick-the-paraphrase quiz shared by reading choices and listen & choose.
     Reports the final score (100 first-try, 50 after misses, 0 on reveal)
-    through onResult exactly once. */
+    through onResult exactly once, plus the first wrong option picked (if
+    any) so the attempt can be analysed later. */
 export function OptionsQuiz({
   title = "Choose the closest paraphrase",
   options,
@@ -18,10 +19,11 @@ export function OptionsQuiz({
   title?: string;
   options: string[];
   correct: number;
-  onResult: (score: number) => void;
+  onResult: (score: number, wrongPick?: number | null) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [misses, setMisses] = useState(0);
+  const [firstMiss, setFirstMiss] = useState<number | null>(null);
   const [done, setDone] = useState(false);
 
   function pick(i: number) {
@@ -29,17 +31,18 @@ export function OptionsQuiz({
     if (i === correct) {
       setPicked(i);
       setDone(true);
-      onResult(misses === 0 ? 100 : 50);
+      onResult(misses === 0 ? 100 : 50, firstMiss);
     } else {
       setPicked(i);
       setMisses((m) => m + 1);
+      setFirstMiss((f) => (f === null ? i : f));
     }
   }
 
   function reveal() {
     setPicked(correct);
     setDone(true);
-    onResult(0);
+    onResult(0, firstMiss);
   }
 
   return (

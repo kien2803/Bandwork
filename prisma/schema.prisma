@@ -85,34 +85,66 @@ model ShadowingClip {
 // points at: "copy" | "paraphrase" | "synonym" | "choice" | "dictation" | "shadowing".
 
 model Attempt {
-  id        Int      @id @default(autoincrement())
-  module    String // "writing" | "reading" | "listening" | "speaking"
-  kind      String
-  refId     Int
-  score     Float? // 0-100 similarity for copy/dictation, 0|100 for right/wrong
-  detail    String? // JSON with extra data (user answer, etc.)
-  createdAt DateTime @default(now())
+  id          Int               @id @default(autoincrement())
+  module      String // "writing" | "reading" | "listening" | "speaking"
+  kind        String
+  refId       Int
+  score       Float? // 0-100 similarity for copy/dictation, 0|100 for right/wrong
+  detail      String? // JSON with extra data (user answer, etc.)
+  createdAt   DateTime          @default(now())
+  errorEvents ErrorOccurrence[]
 
   @@index([kind, refId])
   @@index([module])
   @@index([createdAt])
 }
 
-// Personal error notebook. Entries are created automatically from attempt
-// results: failed error fixes, over-copied paraphrases, dropped function
-// words in copy/dictation, "needs work" self-checks in speaking.
-// `resolved` flips when the learner later nails the same category.
+// Personal error notebook. Each row is one *distinct* recurring error the
+// learner makes, deduplicated by `sig` (e.g. "errorfix:4", "dictation:articles",
+// "shadowing:fluency"). Every time the error is caught again an
+// ErrorOccurrence is appended and `occurrences`/`lastSeenAt` are bumped, so
+// frequency and history are preserved without duplicate rows.
+// `resolved` is set automatically when the learner later nails the same
+// thing; `reviewedAt` is set manually from the notebook.
+// `category` is one of the taxonomy keys in src/lib/errors.ts
+// (grammar | vocabulary | paraphrasing | sentence-structure | coherence |
+// pronunciation | fluency | listening | reading | spelling).
 
 model ErrorEntry {
-  id        Int      @id @default(autoincrement())
-  category  String // e.g. "articles", "word repetition", "speaking: fluency"
-  module    String
-  source    String // "kind:refId" for traceability back to the exercise
-  excerpt   String? // the flawed fragment or missed words
-  note      String? // what to do instead
-  resolved  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id          Int               @id @default(autoincrement())
+  sig         String            @unique
+  category    String
+  title       String // short label, e.g. "Articles", "Missed words in dictation"
+  module      String
+  kind        String // exercise kind that produced it
+  refId       Int? // exercise of the latest occurrence, for the practise link
+  excerpt     String? // representative flawed fragment (latest occurrence)
+  note        String? // suggested correction or explanation
+  occurrences Int               @default(1)
+  resolved    Boolean           @default(false)
+  reviewedAt  DateTime?
+  lastSeenAt  DateTime          @default(now())
+  createdAt   DateTime          @default(now()) // first seen
+  events      ErrorOccurrence[]
 
-  @@index([category, resolved, createdAt])
-  @@index([createdAt])
+  @@index([category, resolved, lastSeenAt])
+  @@index([module, lastSeenAt])
+  @@index([lastSeenAt])
+}
+
+// One recorded instance of a recurring error. Links the notebook entry back
+// to the attempt that produced it (nullable only for rows migrated from the
+// pre-occurrence schema, which had no attempt id).
+
+model ErrorOccurrence {
+  id        Int        @id @default(autoincrement())
+  entryId   Int
+  entry     ErrorEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  attemptId Int?
+  attempt   Attempt?   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  excerpt   String? // the fragment as it appeared in *this* occurrence
+  createdAt DateTime   @default(now())
+
+  @@index([entryId, createdAt])
+  @@index([attemptId])
 }

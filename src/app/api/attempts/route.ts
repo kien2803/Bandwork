@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logErrorsFromAttempt } from "@/lib/errors";
+import { KIND_MODULE } from "@/lib/practice";
+
+const KINDS = new Set(Object.keys(KIND_MODULE));
+const MODULES = new Set(Object.values(KIND_MODULE));
 
 export async function POST(req: Request) {
   let body: {
     module?: string;
     kind?: string;
     refId?: number;
-    score?: number;
+    score?: number | null;
     detail?: unknown;
   };
   try {
@@ -18,12 +22,23 @@ export async function POST(req: Request) {
 
   const { module, kind, refId, score, detail } = body;
   if (
-    !module ||
-    !kind ||
+    typeof module !== "string" ||
+    !MODULES.has(module as never) ||
+    typeof kind !== "string" ||
+    !KINDS.has(kind as never) ||
     typeof refId !== "number" ||
-    !Number.isFinite(refId)
+    !Number.isInteger(refId) ||
+    refId < 1 ||
+    (score != null &&
+      (typeof score !== "number" ||
+        !Number.isFinite(score) ||
+        score < 0 ||
+        score > 100))
   ) {
-    return NextResponse.json({ error: "module, kind and refId are required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "module, kind, refId and a 0–100 score are required" },
+      { status: 400 },
+    );
   }
 
   const attempt = await db.attempt.create({
@@ -31,7 +46,7 @@ export async function POST(req: Request) {
       module,
       kind,
       refId,
-      score: typeof score === "number" ? score : null,
+      score: score ?? null,
       detail: detail === undefined ? null : JSON.stringify(detail).slice(0, 4000),
     },
   });

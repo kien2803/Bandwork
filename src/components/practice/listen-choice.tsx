@@ -82,13 +82,13 @@ export function ListenChoicePractice({
       <OptionsQuiz
         options={exercise.options}
         correct={exercise.correct}
-        onResult={(score) =>
+        onResult={(score, wrongPick) =>
           recordAttempt({
             module: "listening",
             kind: "listenchoice",
             refId: exercise.id,
             score,
-            detail: { plays },
+            detail: { plays, picked: wrongPick ?? undefined },
           })
         }
       />

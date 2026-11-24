@@ -8,6 +8,7 @@ import {
   getRecentAttempts,
   KIND_NOUN,
 } from "@/lib/practice";
+import { getDashboardInsights } from "@/lib/insights";
 
 const MODULE_LABEL: Record<string, string> = {
   writing: "Writing",
@@ -37,10 +38,11 @@ function relDate(d: Date): string {
 }
 
 export default async function Dashboard() {
-  const [progress, nextUp, recent] = await Promise.all([
+  const [progress, nextUp, recent, insights] = await Promise.all([
     getProgress(),
     getNextUp(),
     getRecentAttempts(5),
+    getDashboardInsights(),
   ]);
 
   const dateLine = new Date().toLocaleDateString("en-GB", {
@@ -114,6 +116,72 @@ export default async function Dashboard() {
             {progress.totalDrills}{" "}
             <span className="text-xs text-muted-foreground">all time</span>
           </p>
+        </Panel>
+      </div>
+
+      {/* Weakness check + Recommended next — 3 + 1 */}
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-4">
+        <Panel className="lg:col-span-3">
+          <div className="flex items-center justify-between gap-3">
+            <PanelTitle>Weakness check</PanelTitle>
+            <Link
+              href="/notebook"
+              className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Error notebook
+              <ArrowRight size={11} />
+            </Link>
+          </div>
+          {insights.analysis.totalEntries === 0 ? (
+            <p className="mt-3 rounded-lg border border-dashed border-input px-4 py-3 text-[13px] leading-5 text-muted-foreground">
+              No errors recorded yet. Bandwork logs each mistake as you
+              practise — after a few drills this panel shows what is actually
+              holding you back.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm leading-6 text-foreground">
+                {insights.insight}
+              </p>
+              <p className="num mt-3 border-t border-rule pt-3 text-xs text-muted-foreground">
+                {insights.analysis.open} open ·{" "}
+                {insights.analysis.reviewed} reviewed ·{" "}
+                {insights.analysis.resolved} resolved
+                {insights.analysis.thisWeek + insights.analysis.lastWeek > 0 &&
+                  ` · ${insights.analysis.thisWeek} this week vs ${insights.analysis.lastWeek} last week`}
+              </p>
+            </>
+          )}
+        </Panel>
+
+        <Panel>
+          <PanelTitle>Recommended next</PanelTitle>
+          {insights.recommendations.length === 0 ? (
+            <p className="mt-3 text-[13px] leading-5 text-muted-foreground">
+              Keep practising — recommendations appear once a pattern shows
+              up.
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-col gap-3">
+              {insights.recommendations.slice(0, 1).map((r) => (
+                <div key={r.href}>
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {r.title}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+                    {r.why}
+                  </p>
+                  <Link
+                    href={r.href}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-input px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-muted-foreground/40"
+                  >
+                    {r.action}
+                    <ArrowRight size={11} />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
         </Panel>
       </div>
 

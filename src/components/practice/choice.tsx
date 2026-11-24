@@ -24,12 +24,13 @@ export function ChoicePractice({ exercise }: { exercise: ChoiceData }) {
       <OptionsQuiz
         options={exercise.options}
         correct={exercise.correct}
-        onResult={(score) =>
+        onResult={(score, wrongPick) =>
           recordAttempt({
             module: "reading",
             kind: "choice",
             refId: exercise.id,
             score,
+            detail: wrongPick == null ? undefined : { picked: wrongPick },
           })
         }
       />

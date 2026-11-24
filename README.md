@@ -18,7 +18,12 @@ It prioritises active drills over passive content:
   record yourself, replay and compare, then rate Fluency / Pronunciation /
   Lexical / Grammar on a self-check that is saved with the attempt.
 - **Dashboard** — progress: exercises done per module, drills today, recent
-  activity, and the "band track" from 5.5 toward 7.0.
+  activity, the "band track" from 5.5 toward 7.0, plus a weakness check with
+  the learner's most common error category and a recommended next drill.
+- **Error notebook** — every mistake the app catches, deduplicated into
+  recurring-error entries with occurrence history: search, filter by skill /
+  category / status, sort by frequency or recency, mark errors reviewed, and
+  see where errors cluster and which ones repeat most.
 
 ## Tech stack
 
@@ -33,30 +38,46 @@ It prioritises active drills over passive content:
 
 ```bash
 npm install
-npx prisma db push    # creates prisma/dev.db
+npm run db:migrate    # creates prisma/dev.db and applies migrations
 npm run db:seed       # loads exercise content
 npm run dev           # http://localhost:3000
 ```
 
-Reset content at any time with `npm run db:seed` (it clears attempts too).
+Reset content at any time with `npm run db:seed` (it clears attempts and
+notebook entries too). Run the unit tests with `npm test`.
+
+If you have a dev.db created before migrations existed (`npx prisma db push`),
+baseline it once so `migrate dev` can apply the error-intelligence migration
+without resetting — it preserves your attempts and notebook rows:
+
+```bash
+npx prisma migrate resolve --applied "20261124141848_init"
+npm run db:migrate
+```
 
 ## Project structure
 
 ```
 prisma/
   schema.prisma        # exercise tables + polymorphic Attempt log
+                       # + ErrorEntry (deduplicated recurring errors)
+                       # + ErrorOccurrence (per-catch history → Attempt)
+  migrations/          # init baseline + error-intelligence transform
   seed.ts              # 6 essays, 8 paraphrases (sentence + paragraph level),
                        # 8 error fixes, 8 synonyms, 8 choices, 6 dictation
                        # clips, 6 listen & choose, 6 shadowing clips
 src/
   app/
     page.tsx                     # dashboard
+    notebook/page.tsx            # error notebook: stats, weakness analysis,
+                                 # searchable/filterable error list
     writing/                     # module list + copy/[id] + paraphrase/[id]
                                  # + mistakes/[id] (fix common mistakes)
     reading/                     # module list + synonym/[id] + choice/[id]
     listening/                   # module list + dictation/[id] + choice/[id]
     speaking/                    # module list + shadowing/[id]
-    api/attempts/route.ts        # POST an attempt
+    api/attempts/route.ts        # POST an attempt (validated)
+    api/errors/[id]/route.ts     # PATCH review state on a notebook entry
   components/
     shell.tsx                    # sidebar + top bar + mobile nav sheet
     band-track.tsx               # signature element: 5.5 → 7.0 progress scale
@@ -64,6 +85,7 @@ src/
     diff-view.tsx                # word-diff renderer
     exercise-list.tsx            # list rows with done/score state
     attempt-history.tsx          # per-exercise attempt log
+    notebook/browser.tsx         # search / filter / sort / review UI (client)
     practice/                    # the eight drill UIs (client components)
     ui/                          # shadcn/ui primitives
   lib/
@@ -73,6 +95,10 @@ src/
     practice.ts                  # progress queries, labels, next-up
     speech.ts                    # Web Speech API wrapper
     attempt.ts                   # client-side attempt recorder
+    errors.ts                    # error taxonomy + attempt→entry derivation
+                                 # + dedupe logging (pure, tested)
+    insights.ts                  # aggregation, weakness analysis,
+                                 # recommendations (pure, tested)
 ```
 
 ## Notes for the next iteration
@@ -81,6 +107,11 @@ src/
   page read them for progress and history.
 - `score` is 0–100 (diff accuracy, paraphrase degree, self-check average, or
   100/50/0 for right/late-right/revealed).
+- Notebook entries are derived from attempts by `logErrorsFromAttempt`: each
+  derived error carries a dedupe `sig` (per-exercise like `errorfix:4`, or
+  pattern-level like `dictation:articles` and `paraphrase:unchanged-wording`).
+  A repeat upserts the entry (+1 occurrence, appends an `ErrorOccurrence`
+  linked to the attempt, reopens it if resolved); strong attempts resolve the
+  matching sigs.
 - To use real audio: add a `audioUrl` field to `DictationClip`/`ShadowingClip`,
   serve files from `/public/audio`, and replace `speak()` calls.
-# Bandwork
