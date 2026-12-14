@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Panel, PanelTitle } from "@/components/panel";
 import { DiffView } from "@/components/diff-view";
-import { diffWords, type DiffResult } from "@/lib/diff";
+import { diffWords, missedRefWords, type DiffResult } from "@/lib/diff";
 import { recordAttempt } from "@/lib/attempt";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { SaveWordButton } from "@/components/vocabulary/save-word-button";
 import { cn } from "@/lib/utils";
 
 export interface DictationData {
@@ -140,6 +141,22 @@ export function DictationPractice({ clip }: { clip: DictationData }) {
               <span className="text-[#92400e]">Underlined</span>: words you
               added or misheard.
             </p>
+            {missedRefWords(result).length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">
+                  Save to vocabulary:
+                </span>
+                {missedRefWords(result).map((w) => (
+                  <SaveWordButton
+                    key={w}
+                    word={w}
+                    example={clip.transcript}
+                    sourceKind="dictation"
+                    sourceRefId={clip.id}
+                  />
+                ))}
+              </div>
+            )}
           </Panel>
         )}
       </div>

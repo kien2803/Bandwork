@@ -132,6 +132,41 @@ model ErrorEntry {
   @@index([lastSeenAt])
 }
 
+// --- Vocabulary -------------------------------------------------------------
+// Personal word library. Words are added manually or saved from drills and
+// can be grouped into topic folders (nullable folderId = unfiled). `key` is
+// the lowercase dedupe key so the same word can't be saved twice; review
+// counters drive the flashcard session ordering.
+
+model VocabFolder {
+  id        Int         @id @default(autoincrement())
+  name      String
+  topic     String? // e.g. "Environment", "Education essays"
+  createdAt DateTime    @default(now())
+  words     VocabWord[]
+}
+
+model VocabWord {
+  id          Int          @id @default(autoincrement())
+  key         String       @unique // word.trim().toLowerCase()
+  word        String
+  meaning     String?
+  example     String?
+  note        String?
+  synonyms    String       @default("[]") // JSON array of related words
+  folderId    Int?
+  folder      VocabFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  sourceKind  String? // exercise kind the word was saved from, e.g. "synonym"
+  sourceRefId Int?
+  reviews     Int          @default(0)
+  lastResult  Int? // 1 again · 2 getting there · 3 know it
+  lastSeenAt  DateTime? // last reviewed
+  createdAt   DateTime     @default(now())
+
+  @@index([folderId])
+  @@index([lastSeenAt])
+}
+
 // One recorded instance of a recurring error. Links the notebook entry back
 // to the attempt that produced it (nullable only for rows migrated from the
 // pre-occurrence schema, which had no attempt id).

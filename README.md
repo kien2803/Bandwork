@@ -24,6 +24,10 @@ It prioritises active drills over passive content:
   recurring-error entries with occurrence history: search, filter by skill /
   category / status, sort by frequency or recency, mark errors reviewed, and
   see where errors cluster and which ones repeat most.
+- **Vocabulary library** — save words from drill results (missed dictation /
+  copy words, synonym pairs) or add them by hand, group them into optional
+  topic folders, and review them as flashcards with a 3-level self-rating
+  that feeds the weakest-first session order.
 
 ## Tech stack
 
@@ -76,8 +80,10 @@ src/
     reading/                     # module list + synonym/[id] + choice/[id]
     listening/                   # module list + dictation/[id] + choice/[id]
     speaking/                    # module list + shadowing/[id]
+    vocabulary/                  # word library + folders + review/[?folder]
     api/attempts/route.ts        # POST an attempt (validated)
     api/errors/[id]/route.ts     # PATCH review state on a notebook entry
+    api/vocab/                   # words + folders CRUD, POST review rating
   components/
     shell.tsx                    # sidebar + top bar + mobile nav sheet
     band-track.tsx               # signature element: 5.5 → 7.0 progress scale
@@ -99,6 +105,8 @@ src/
                                  # + dedupe logging (pure, tested)
     insights.ts                  # aggregation, weakness analysis,
                                  # recommendations (pure, tested)
+    vocab.ts                     # word dedupe keys, synonym merge,
+                                 # flashcard ordering (pure, tested)
 ```
 
 ## Notes for the next iteration
@@ -115,3 +123,6 @@ src/
   matching sigs.
 - To use real audio: add a `audioUrl` field to `DictationClip`/`ShadowingClip`,
   serve files from `/public/audio`, and replace `speak()` calls.
+- Vocabulary words dedupe by lowercase `key`: re-saving an existing word
+  merges (fills empty fields, unions synonyms, only moves folders when one is
+  named). Flashcard order is never-reviewed → rated-again → least recent.

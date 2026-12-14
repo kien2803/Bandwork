@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelTitle } from "@/components/panel";
 import { recordAttempt } from "@/lib/attempt";
+import { SaveWordButton } from "@/components/vocabulary/save-word-button";
 import { cn } from "@/lib/utils";
 
 export interface SynonymData {
@@ -173,6 +174,21 @@ export function SynonymPractice({ exercise }: { exercise: SynonymData }) {
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             {exercise.explanation}
           </p>
+        )}
+        {done && (
+          <div className="mt-3 flex items-center gap-2 border-t border-rule pt-3">
+            <span className="text-xs text-muted-foreground">
+              Save to vocabulary:
+            </span>
+            <SaveWordButton
+              word={exercise.answerWord}
+              meaning={`means “${exercise.targetWord}” here`}
+              example={exercise.passage}
+              synonyms={[exercise.targetWord]}
+              sourceKind="synonym"
+              sourceRefId={exercise.id}
+            />
+          </div>
         )}
       </Panel>
     </div>

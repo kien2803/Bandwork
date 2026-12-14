@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  BookMarked,
   BookOpen,
   Ear,
   House,
@@ -22,6 +23,7 @@ const NAV = [
   { href: "/reading", label: "Reading", icon: BookOpen },
   { href: "/listening", label: "Listening", icon: Ear },
   { href: "/speaking", label: "Speaking", icon: Mic },
+  { href: "/vocabulary", label: "Vocabulary", icon: BookMarked },
   { href: "/notebook", label: "Notebook", icon: NotebookPen },
 ];
 

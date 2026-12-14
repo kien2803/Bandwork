@@ -111,3 +111,22 @@ export function diffWords(reference: string, typed: string): DiffResult {
     matchedTokens: matched,
   };
 }
+
+/** Reference words the learner dropped or substituted — deduplicated,
+    word tokens only (punctuation skipped). Candidates for the vocabulary
+    library. */
+export function missedRefWords(result: DiffResult, limit = 10): string[] {
+  return [
+    ...new Set(
+      result.segments
+        .flatMap((s) =>
+          s.type === "missing"
+            ? [s.text]
+            : s.type === "extra" && s.replaced
+              ? [s.replaced]
+              : [],
+        )
+        .filter((w) => /[\p{L}]/u.test(w)),
+    ),
+  ].slice(0, limit);
+}

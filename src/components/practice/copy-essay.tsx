@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Panel, PanelTitle } from "@/components/panel";
 import { DiffView } from "@/components/diff-view";
-import { diffWords, type DiffResult } from "@/lib/diff";
+import { diffWords, missedRefWords, type DiffResult } from "@/lib/diff";
 import { recordAttempt } from "@/lib/attempt";
+import { SaveWordButton } from "@/components/vocabulary/save-word-button";
 import { cn } from "@/lib/utils";
 
 export interface EssayData {
@@ -140,6 +141,21 @@ export function CopyEssayPractice({ essay }: { essay: EssayData }) {
               <span className="text-[#92400e]">Underlined</span>: words you
               added or wrote differently.
             </p>
+            {missedRefWords(result).length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">
+                  Save to vocabulary:
+                </span>
+                {missedRefWords(result).map((w) => (
+                  <SaveWordButton
+                    key={w}
+                    word={w}
+                    sourceKind="copy"
+                    sourceRefId={essay.id}
+                  />
+                ))}
+              </div>
+            )}
           </Panel>
         )}
       </div>
